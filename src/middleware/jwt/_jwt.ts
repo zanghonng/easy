@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer'
 import crypto from 'node:crypto'
 
-export const myJwt = {
+export const _jwt = {
   _sign(content: string, secret: any) {
     const r = crypto.createHmac('sha256', secret).update(content).digest('base64')
     return this._base64urlEscape(r)
@@ -62,15 +62,15 @@ export const myJwt = {
 
 export default {
   sign(data: Record<string, any>, secret: any, option: { expiresIn: number | string }) {
-    return myJwt.sign(data, secret, option)
+    return _jwt.sign(data, secret, option)
   },
   verify(Authorization: string, secret: any) {
-    if (Authorization.includes('Bearer')) {
+    if (Authorization.startsWith('Bearer')) {
       Authorization = Authorization.split(' ')[1]
     }
-    return myJwt.verify(Authorization, secret)
+    return _jwt.verify(Authorization, secret)
   },
 }
 
-// console.log(myJwt.sign({ name: 'zzh', id: '666zzh' }, 'zzhtest', { expiresIn: 55 }))
-// console.log(myJwt.decode('eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJuYW1lIjoi6Ien5b-X6bi_IiwiaWQiOiI2NjZ6emgiLCJpYXQiOjE2OTY4MzY0MTQsImV4cCI6MTY5NjgzNjQ2OX0.t3YnXw2-CnHmKDfB333hhrNxh8taCk-4wJcdy-PcmXM', 'zzhtest'))
+// console.log(_jwt.sign({ name: 'zzh', id: '666zzh' }, 'zzhtest', { expiresIn: 55 }))
+// console.log(_jwt.decode('eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJuYW1lIjoi6Ien5b-X6bi_IiwiaWQiOiI2NjZ6emgiLCJpYXQiOjE2OTY4MzY0MTQsImV4cCI6MTY5NjgzNjQ2OX0.t3YnXw2-CnHmKDfB333hhrNxh8taCk-4wJcdy-PcmXM', 'zzhtest'))
