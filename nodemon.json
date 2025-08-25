@@ -1,0 +1,7 @@
+{
+  "watch": ["src", "examples"],
+  "delay": 0,
+  "ext": "js,json,ts",
+  "ignore": ["src/bak/*"],
+  "exec": "jiti ./examples/main.ts --recursive"
+}

@@ -1,0 +1,1 @@
+Sure! Please provide the content of the README.md document you'd like me to translate into English.
