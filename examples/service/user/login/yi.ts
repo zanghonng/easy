@@ -1,8 +1,7 @@
-import { defineService, LRUCache } from '../../../../src/index'
+import { defineService } from '../../../../src/index'
 import jwt from '../../../../src/middleware'
 import schema from './schema'
 
-const cache = new LRUCache()
 export default defineService({
   schema,
   // onRequest(ctx, done) {
@@ -20,7 +19,7 @@ export default defineService({
   //   // 该钩子总是在共享的 `onError` 钩子后被执行
   //   done()
   // },
-  async handler(ctx) {
+  handler(ctx) {
     const token = `Bearer ${jwt.sign({ id: 123, nick: 'name', dsf: '谁大风刮过、、‘+-098（）*&……%￥#<>?/";:{}[]\\\\@！~，。、' }, 'secret', { expiresIn: '1d' })}`
     this.busiSuc({
       'username': 'admin',

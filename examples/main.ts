@@ -5,12 +5,6 @@ import jwt from '../src/middleware'
 import docRegister from './doc'
 import busiRes from './utils/busi-res'
 
-const config = {
-  debug: false, // 输出调试信息
-  baseDir: cwd(), // 应用根目录
-  controllerDir: 'examples/service',
-}
-
 declare module '../src/index' {
   interface CustomContext {
     /**
@@ -32,6 +26,13 @@ declare module '../src/index' {
     }
   }
 }
+
+const config = {
+  debug: false, // 输出调试信息
+  baseDir: cwd(), // 应用根目录
+  controllerDir: 'examples/service',
+}
+
 const app = new Easy(config)
 Object.keys(busiRes).forEach((key) => {
   app.context[key] = busiRes[key]
