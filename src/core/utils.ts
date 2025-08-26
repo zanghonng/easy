@@ -1,6 +1,12 @@
 export const _toString = Object.prototype.toString
+/**
+ * 获取数据类型
+ */
+export function dataType(val: any): string {
+  return _toString.call(val).slice(8, -1).toLowerCase()
+}
 export function isAsyncFunction(fn: any) {
-  return _toString.call(fn) === '[object AsyncFunction]'
+  return dataType(fn) === 'asyncfunction'
 }
 
 export class LRUCache {

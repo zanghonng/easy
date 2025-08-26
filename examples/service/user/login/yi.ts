@@ -21,14 +21,15 @@ export default defineService({
   //   done()
   // },
   async handler(ctx) {
-    console.log(this.timestamp, this === ctx, this.timestamp === ctx.timestamp)
-    const token = `Bearer ${jwt.sign({ ...ctx.query, dsf: '谁大风刮过、、‘+-098（）*&……%￥#<>?/";:{}[]\\\\@！~，。、' }, 'secret', { expiresIn: 60 * 60 })}`
+    const token = `Bearer ${jwt.sign({ id: 123, nick: 'name', dsf: '谁大风刮过、、‘+-098（）*&……%￥#<>?/";:{}[]\\\\@！~，。、' }, 'secret', { expiresIn: '1d' })}`
     this.busiSuc({
-      username: 'admin',
-      phone: 1111111111,
-      role: 'admin',
-      avatar: 'https://wpimg.wallstcn.com/f778738c-e4f8-4870-b634-56703b4acafe.gif',
-      introduction: 'I am a super administrator',
+      'username': 'admin',
+      'phone': 1111111111,
+      'timestamp': this.timestamp,
+      'this===ctx': this === ctx,
+      'role': 'admin',
+      'avatar': 'https://wpimg.wallstcn.com/f778738c-e4f8-4870-b634-56703b4acafe.gif',
+      'introduction': 'I am a super administrator',
       token,
     })
   },

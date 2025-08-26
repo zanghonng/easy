@@ -3,8 +3,8 @@ import { defineService } from '../../../src/index'
 export default defineService({
   schema: {
     query: {
-      username: { type: 'string', required: true },
-      password: { type: 'string', required: true },
+      username: { type: 'string' },
+      password: { type: 'string' },
     },
   },
   handler(ctx) {

@@ -52,6 +52,8 @@ type HandlerConfig<T extends SchemaDefine> = (this: ExpandContext<T>, ctx: Expan
 interface ServiceConfig<T extends SchemaDefine = SchemaDefine> {
   /** @description 是否禁用该接口 */
   disabled?: boolean
+  /** @description 是否禁用该接口的schema验证 */
+  disabledVerify?: boolean
   /** @description 请求方法 */
   method?: _Combine<Method>
   schema?: T

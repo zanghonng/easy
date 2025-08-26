@@ -4,12 +4,9 @@ import querystring from 'node:querystring'
 import { Stream } from 'node:stream'
 import { url2queryObj } from '../core/utils'
 
-function setHeader(res: any, val: any, headers: Record<string, any>, contentType: string) {
+function setHeader(res: any, val: any, headers: Record<string, any>) {
   function _setHeader() {
-    if (contentType) {
-      headers['Content-Type'] = contentType
-      return
-    }
+    if (headers['Content-Type']) return
     // no content
     if (!val) {
       headers['Content-Type'] = 'text/plain;charset=utf-8'
@@ -52,6 +49,7 @@ function setHeader(res: any, val: any, headers: Record<string, any>, contentType
     }
   }
   _setHeader()
+
   if (Object.keys(headers).length) {
     for (const key in headers) {
       res.setHeader(key, `${headers[key]}`)
@@ -104,15 +102,14 @@ export default function nodeServerWrap(callback: (req: any, res?: any) => Promis
     async function setResponse(postBody: querystring.ParsedUrlQuery) {
       const [path, ...query] = req.url?.split('?') || []
 
-      const ctxReq = Object.assign(req, { path, query: url2queryObj(query.join('')), querystring: query.join(''), params: {}, body: postBody })
+      const ctxReq = Object.assign(req, { path, query: url2queryObj(query.join('')), querystring: query.join(''), body: postBody })
       const ctx = await callback(ctxReq, res)
 
-      const _response = ctx.response
-      const _headers = _response.headers
-      const body = _response.body
-      const statusCode = _response.status
+      const _headers = ctx.response.headers
+      const body = ctx.response.body
+      const statusCode = ctx.response.status
 
-      setHeader(res, body, _headers, _response.contentType)
+      setHeader(res, body, _headers)
       response(res, body, statusCode)
     }
   })

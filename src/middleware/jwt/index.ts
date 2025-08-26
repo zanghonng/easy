@@ -20,16 +20,16 @@ export function jwt({ secret, unless = [], authDoc = true } = {} as { secret: st
       : [unless]
     authDoc && paths.push(/^\/__doc__/)
     /* 检验登录失败 */
-    if (verificationLogin(paths, ctx.request.url)) { // 如果需要登录的接口要校验token
+    if (verificationLogin(paths, ctx.request.path)) { // 如果需要登录的接口要校验token
       return next()
     }
 
     const { Authorization, authorization } = ctx.request.headers
     const authToken = Authorization || authorization
     if (authToken) {
-      const hasCache = lruCache.get(authToken)
-      if (hasCache) {
-        ctx.state.userInfo = ctx.state.user = hasCache
+      const cacheData = lruCache.get(authToken)
+      if (cacheData && Date.now() < cacheData.exp) {
+        ctx.state.userInfo = ctx.state.user = cacheData
         return next()
       }
       try {
@@ -38,8 +38,8 @@ export function jwt({ secret, unless = [], authDoc = true } = {} as { secret: st
         ctx.state.userInfo = ctx.state.user = userInfo
         return next()
       }
-      catch (e) {
-        ctx.throw(401, 'token校验失败')
+      catch (e: any) {
+        ctx.throw(401, e && e.message)
       }
     }
     else {

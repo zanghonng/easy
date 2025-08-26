@@ -27,7 +27,6 @@ export interface RequestOptions {
   data: Record<string, any>
 }
 export interface ResponseOptions {
-  contentType: string
   status: number
   headers: Record<string, string>
   body: Record<string, any> | string | null
@@ -69,9 +68,9 @@ export interface BaseContext {
   /** 响应json */
   json: (data: any) => void
   throw: (_code: string | number, _message: any) => any
-  /** 取出对象中的指定字段 */
+  /** 取出对象中的指定字段，只支持对象第一层 */
   pick: (obj: Record<string, any>, keys: string | string[]) => Record<string, any>
-  /** 排除对象中的指定字段 */
+  /** 排除对象中的指定字段，只支持对象第一层 */
   omit: (obj: Record<string, any>, keys: string | string[]) => Record<string, any>
   /** 将对象中的key下划线转为驼峰 */
   toCamelCase: <T extends Record<string, any>>(obj: T) => Record<string, any>
@@ -125,17 +124,7 @@ function toCamelCase<T extends Record<string, any>>(obj: T): Record<string, any>
 
   return result
 }
-function pickOrOmit(obj: Record<string, any> = {}, keys: string | string[] = '', type: 'pick' | 'omit' = 'pick') {
-  if (typeof keys === 'string') keys = [keys]
-  const temp: Record<string, any> = {}
-  for (const key in obj) {
-    if (keys.includes(key)) {
-      if (type === 'omit') continue
-      temp[key] = obj[key]
-    }
-  }
-  return temp
-}
+
 export const context = {
   response: {} as ResponseOptions,
   set(field: Data | string, val?: string | string[]) {
@@ -158,10 +147,24 @@ export const context = {
     throw new CustomError(code, message || FAILED_CODE)
   },
   pick: (obj: Record<string, any> = {}, keys: string | string[] = '') => {
-    return pickOrOmit(obj, keys, 'pick')
+    if (typeof keys === 'string') keys = [keys]
+    const temp: Record<string, any> = {}
+    for (const key in obj) {
+      if (keys.includes(key)) {
+        temp[key] = obj[key]
+      }
+    }
+    return temp
   },
   omit: (obj: Record<string, any> = {}, keys: string | string[] = '') => {
-    return pickOrOmit(obj, keys, 'omit')
+    if (typeof keys === 'string') keys = [keys]
+    const temp: Record<string, any> = {}
+    for (const key in obj) {
+      if (!keys.includes(key)) {
+        temp[key] = obj[key]
+      }
+    }
+    return temp
   },
   toCamelCase,
   verify,
@@ -174,15 +177,15 @@ export const context = {
     this.response.status = code
   },
   html(data: string) {
-    this.response.contentType = 'text/html;charset=utf-8'
+    this.set('Content-Type', 'text/html;charset=utf-8')
     this.send(data)
   },
   text(data: string) {
-    this.response.contentType = 'text/plain;charset=utf-8'
+    this.set('Content-Type', 'text/plain;charset=utf-8')
     this.send(data)
   },
   json(data: any) {
-    this.response.contentType = 'application/json;charset=utf-8'
+    this.set('Content-Type', 'application/json;charset=utf-8')
     this.send(data)
   },
 }
@@ -209,7 +212,7 @@ export const request = {
   },
 
   get headers() {
-    return this.req.headers || { 'Content-Type': 'application/json' }
+    return this.req.headers
   },
   set headers(val) {
     this.req.headers = val
@@ -281,6 +284,5 @@ export const request = {
 export const response = {
   status: 200,
   body: null,
-  contentType: null,
   headers: {},
 }

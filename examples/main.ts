@@ -57,7 +57,6 @@ app.on('response', (ctx, next) => {
 // 错误处理钩子
 app.on('error', (err, ctx, next) => {
   console.error('全局错误:', err)
-
   // ctx.response.send({ error: 'Internal Server Error', err })
   next()
 })

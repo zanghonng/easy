@@ -17,6 +17,7 @@ export interface RouteBody {
   method?: Method
   path: string
   fullUrl?: string
+  disabledVerify?: boolean
   schema?: any
   onRequest?: IHookArg
   preHandler?: IHookArg
@@ -64,27 +65,28 @@ export default class Router {
     const controllers = loadRouter({ controllerDir, test })()
     for (const route of Object.keys(controllers)) {
       const router = controllers[route]
-      const server = router.handler
+      const service = router.handler
 
-      this.docJsonList.push({ disabled: server.disabled, path: router.path, method: server.method || 'GET', schema: server.schema })
+      this.docJsonList.push({ disabled: service.disabled, path: router.path, method: service.method || 'GET', schema: service.schema })
 
-      if (server.disabled) continue
-      server.onRequest && (server.onRequest._async = isAsyncFunction(server.onRequest))
-      server.onResponse && (server.onResponse._async = isAsyncFunction(server.onResponse))
-      server.onTimeout && (server.onTimeout._async = isAsyncFunction(server.onTimeout))
-      server.onError && (server.onError._async = isAsyncFunction(server.onError));
+      if (service.disabled) continue
+      service.onRequest && (service.onRequest._async = isAsyncFunction(service.onRequest))
+      service.onResponse && (service.onResponse._async = isAsyncFunction(service.onResponse))
+      service.onTimeout && (service.onTimeout._async = isAsyncFunction(service.onTimeout))
+      service.onError && (service.onError._async = isAsyncFunction(service.onError));
 
-      (server.method || defaultMethod).split('|').forEach((method: Method) => {
+      (service.method || defaultMethod).split('|').forEach((method: Method) => {
         this.route({
           path: (prefix && `/${prefix}`) + router.path,
           fullUrl: router.fullUrl,
           method,
-          schema: server.schema,
-          onRequest: server.onRequest,
-          onResponse: server.onResponse,
-          onTimeout: server.onTimeout,
-          onError: server.onError,
-          handler: server.handler,
+          schema: service.schema,
+          onRequest: service.onRequest,
+          onResponse: service.onResponse,
+          onTimeout: service.onTimeout,
+          onError: service.onError,
+          handler: service.handler,
+          disabledVerify: service.disabledVerify,
         })
       })
     }
@@ -114,7 +116,7 @@ export default class Router {
       route.onRequest && await ctx.app.runHook(route.onRequest, [ctx])
 
       // Schema 验证
-      if (route.schema) {
+      if (route.schema && !route.disabledVerify) {
         if (ctx.request.query && route.schema.query) {
           const validationResult = ctx.verify(ctx.request.query, route.schema.query)
           if (!validationResult.valid) {

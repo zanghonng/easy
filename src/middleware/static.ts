@@ -3,11 +3,11 @@ import _path from 'node:path'
 
 export default function staticDir(staticDir: string) {
   return async function (ctx: any, next: any) {
-    if (ctx.request.method === 'GET' && /.*\.(?:webp|ico|png|jpg|jpeg)$/.test(ctx.request.url)) {
-      const filePath = _path.join(staticDir, ctx.request.url)
+    if (ctx.request.method === 'GET' && /.*\.(?:webp|ico|png|jpg|jpeg)$/.test(ctx.request.path)) {
+      const filePath = _path.join(staticDir, ctx.request.path)
 
       const data = await readFile(filePath)
-      ctx.response.headers['Content-Type'] = 'image/webp'
+      ctx.set('Content-Type', 'image/webp')
       ctx.response.body = data
     }
     else {
