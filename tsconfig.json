@@ -4,7 +4,7 @@
     "lib": [
       "ES2015"
     ],
-    "module": "ES2015" /* Specify what module code is generated. */,
+    "module": "es2022" /* Specify what module code is generated. */,
     "moduleResolution": "node10" /* Specify how TypeScript looks up a file from a given module specifier. */,
     "paths": {
       "@/*": [

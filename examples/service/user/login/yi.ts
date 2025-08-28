@@ -19,18 +19,26 @@ export default defineService({
   //   // 该钩子总是在共享的 `onError` 钩子后被执行
   //   done()
   // },
-  handler(ctx) {
-    const token = `Bearer ${jwt.sign({ id: 123, nick: 'name', dsf: '谁大风刮过、、‘+-098（）*&……%￥#<>?/";:{}[]\\\\@！~，。、' }, 'secret', { expiresIn: '1d' })}`
-    this.busiSuc({
-      'username': 'admin',
-      'phone': 1111111111,
-      'timestamp': this.timestamp,
-      'this===ctx': this === ctx,
-      'role': 'admin',
-      'avatar': 'https://wpimg.wallstcn.com/f778738c-e4f8-4870-b634-56703b4acafe.gif',
-      'introduction': 'I am a super administrator',
-      token,
+  async handler(ctx) {
+    console.log(this.request.url)
+
+    const cacheData = await this.cache('userInfo', async (cacheKey) => {
+      await delayTime(5000)
+      console.log(cacheKey)
+      const token = `Bearer ${jwt.sign({ id: 123, nick: 'name', dsf: '谁大风刮过、、‘+-098（）*&……%￥#<>?/";:{}[]\\\\@！~，。、' }, 'secret', { expiresIn: '1d' })}`
+      return {
+        'username': 'admin',
+        'phone': 1111111111,
+        'timestamp': this.timestamp,
+        'this===ctx': this === ctx,
+        'path': this.request.path,
+        'role': 'admin',
+        'avatar': 'https://wpimg.wallstcn.com/f778738c-e4f8-4870-b634-56703b4acafe.gif',
+        'introduction': 'I am a super administrator',
+        token,
+      }
     })
+    this.busiSuc(cacheData)
   },
 })
 

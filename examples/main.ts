@@ -2,6 +2,7 @@ import { cwd } from 'node:process'
 import { nodeServerWrap } from '../src/adapter'
 import Easy from '../src/index'
 import jwt from '../src/middleware'
+import useCache from '../src/utils/cache'
 import docRegister from './doc'
 import busiRes from './utils/busi-res'
 
@@ -16,6 +17,7 @@ declare module '../src/index' {
      */
     busiSuc: (data: any) => void
     // 其他自定义属性
+    cache: <R>(this: void, key: string, func: (cacheKey?: string) => R | Promise<R>, expire?: number | `${number}m` | `${number}h` | `${number}d`) => Promise<R> | R
   }
   interface CustomState {
     userInfo: {
@@ -37,6 +39,31 @@ const app = new Easy(config)
 Object.keys(busiRes).forEach((key) => {
   app.context[key] = busiRes[key]
 })
+const mapCache = new Map()
+const cache = useCache({
+  set: (key, data, expire) => {
+    const iat = Date.now()
+    let exp
+    if (expire > 0) {
+      exp = iat + expire
+    }
+    mapCache.set(key, { data, exp, iat })
+    return data
+  },
+  get: (key) => {
+    const cache = mapCache.get(key)
+    if (!cache) return null
+    if (cache.exp && Date.now() > cache.exp) {
+      mapCache.delete(key)
+      return null
+    }
+    return cache.data
+  },
+  del: (key) => {
+    mapCache.delete(key)
+  },
+})
+app.context.cache = cache
 // app.use(staticDir(path.join(config.baseDir, 'public')))
 app.use(jwt.jwt({ secret: 'secret', unless: [/user/, /^\/system/] }))
 docRegister(app)
