@@ -3,7 +3,7 @@ import { parentPort, Worker, workerData } from 'node:worker_threads'
 export function on(path: string, params?: any, config?: any) {
   return new Promise((resolve, reject) => {
     try {
-      const worker = new Worker(new URL(path, import.meta.url), {
+      const worker = new Worker(path, {
         workerData: params,
         ...config,
       })
@@ -14,7 +14,7 @@ export function on(path: string, params?: any, config?: any) {
         if (!isResolved) {
           isResolved = true
           cleanup()
-          resolve(event.data)
+          resolve(event)
         }
       }
 

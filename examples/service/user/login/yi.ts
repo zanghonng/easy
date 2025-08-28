@@ -1,5 +1,6 @@
 import { defineService } from '../../../../src/index'
 import jwt from '../../../../src/middleware'
+import { emit, on } from '../../../../src/utils/worker'
 import schema from './schema'
 
 export default defineService({
