@@ -1,46 +1,245 @@
-interface DataBase {
-  collection: (key: string) => any
-  set: <T>(key: string, value: T, expire: number) => T
-  del: (key: string) => any
+interface DataBaseOptions {
+  where?: Record<string, any> | string
+  order?: 'DESC' | 'ASC'
+  limit?: number
+}
+export interface DataBase {
+  create: <T>(tableName: string, value: Record<string, any> | Record<string, any>[]) => Promise<T | void | null>
+  findById: <T>(tableName: string, id: string | number) => Promise<T | void | null>
+  findAll: <T>(tableName: string, options: DataBaseOptions) => Promise<T[] | void | null>
+  update: (tableName: string, value: Record<string, any>, options: Pick<DataBaseOptions, 'where'>) => Promise<any>
+  destroy: (tableName: string, options: Pick<DataBaseOptions, 'where'>) => Promise<any>
+  count: (tableName: string, options: Pick<DataBaseOptions, 'where'>) => Promise<any>
 }
 
-export default function useDb(db: DataBase) {
+export interface DataBaseConfig {
+  database?: 'mysql' | 'mongodb'
+  id?: 'id' | '_id'
+  defaultId?: string
+}
+
+export default function useDb(db: DataBase, config: DataBaseConfig = {}) {
   return {
-    _getTable(tableName: string) {
-      if (!db) {
-        throw new Error('请先初始化数据库')
-      }
-      return db.collection(tableName)
+    /**
+     * 添加一条记录到表
+     * @param {string} tableName 表名
+     * @param {Record<string, any>} data 数据
+     */
+    addOne(tableName: string, data: Record<string, any>) {
+      return db.create(tableName, data)
     },
-    /* 可以为数组或对象 */
-    add(tableName: string, obj: any | any[]) {
-      return this._getTable(tableName).add(obj)
+    /**
+     * 添加多条记录到表
+     * @param {string} tableName 表名
+     * @param {Record<string, any>[]} data 数据
+     */
+    addList(tableName: string, data: Record<string, any>[]) {
+      return db.create(tableName, data)
     },
-    /* 通过id移除单条 */
-    removeById(tableName: string, id: any) {
-      return this._getTable(tableName).doc(id).remove()
+    /**
+     * 删除一条记录
+     * @param {string} tableName 表名
+     * @param {string | number} id 记录的id
+     */
+    removeById(tableName: string, id: string | number) {
+      return db.destroy(tableName, { where: { [config.id || 'id']: id } })
     },
-    /* 移除符合条件的数据 */
-    removeBy(tableName: string, query = {}) {
-      return this._getTable(tableName).where(query).remove()
+    /**
+     * 根据条件删除记录
+     * @param {string} tableName 表名
+     * @param {Record<string, any> | string} query 查询条件
+     */
+    removeBy(tableName: string, where = {} as Record<string, any> | string) {
+      return db.destroy(tableName, { where })
     },
-    /* 更新单条数据 */
-    updateById(tableName: string, id: any, obj = {}) {
-      return this._getTable(tableName).doc(id).update(obj)
+    /**
+     * 根据id更新记录
+     * @param {string} tableName 表名
+     * @param {string | number} id 记录的id
+     * @param {Record<string, any>} data 更新的数据
+     */
+    updateById(tableName: string, id: string | number, data: Record<string, any>) {
+      return db.update(tableName, data, { where: { [config.id || 'id']: id } })
     },
-    /* 更新符合条件的数据 */
-    updateBy(tableName: string, query = {}, obj = {}) {
-      return this._getTable(tableName).where(query).update(obj)
+    /**
+     * 根据条件更新记录
+     * @param {string} tableName 表名
+     * @param {Record<string, any>} data 更新的数据
+     * @param {Record<string, any>} query 查询条件
+     */
+    updateBy(tableName: string, data: Record<string, any>, where = {} as Record<string, any> | string) {
+      return db.update(tableName, data, { where })
     },
-    /* 获取单条通过id */
-    findById(tableName: string, id: any) {
-      return this._getTable(tableName).doc(id).get({
-        getOne: true,
-      })
+    /**
+     * 根据id查询记录
+     * @param {string} tableName 表名
+     * @param {string | number} id id
+     * @returns {Promise<Record<string, any>>} 查询结果
+     */
+    findById(tableName: string, id: string | number) {
+      return db.findById(tableName, id)
     },
-    /* 获取单条通过条件查询 */
-    findBy(tableName: string, query = {}, config = {}) {
-      return this._getTable(tableName).where(query).get(config)
+    /**
+     * 根据条件查询记录
+     * @param {string} tableName 表名
+     * @param {DataBaseOptions} options 查询条件
+     * @returns {Promise<Record<string, any>[]>} 查询结果
+     */
+    findBy(tableName: string, options = {} as DataBaseOptions) {
+      return db.findAll(tableName, options)
     },
   }
 }
+
+/**
+ * demo
+ * const mysql = require('mysql2/promise')
+class Database {
+  constructor(config) {
+    this.pool = mysql.createPool(config)
+  }
+
+  async query(sql, values) {
+    const connection = await this.pool.getConnection()
+    try {
+      const [rows] = await connection.query(sql, values)
+      return rows
+    }
+    finally {
+      connection.release()
+    }
+  }
+
+  close() {
+    return this.pool.end()
+  }
+}
+ */
+
+// const db = {
+//   async query(sql: string, values: any[] = []): Promise<any> {
+//     // 模拟数据库查询逻辑，实际应根据具体数据库实现替换
+//     console.log('Executing SQL:', sql, 'with values:', values)
+//     return { sql, values } // 示例返回空数组，实际应返回查询结果
+//   },
+// }
+// const myDb = useDb({
+//   create(tableName, data) {
+//     let keys = []
+//     let values = []
+//     if (Array.isArray(data)) {
+//       keys = Object.keys(data[0])
+//       values = data.map(item => Object.values(item))
+//     }
+//     else {
+//       keys = Object.keys(data)
+//       values = Object.values(data)
+//     }
+//     const placeholders = keys.map(() => '?').join(',')
+
+//     const sql = `INSERT INTO ${tableName} (${keys.join(',')}) VALUES (${placeholders})`
+//     return db.query(sql, values)
+//   },
+
+//   async findById(tableName, id) {
+//     const sql = `SELECT * FROM ${tableName} WHERE id = ?`
+//     const res = await db.query(sql, [id])
+//     return res?.row?.[0] || null
+//   },
+
+//   findAll(tableName, options = {} as DataBaseOptions) {
+//     let sql = `SELECT * FROM ${tableName}`
+//     const values = []
+
+//     if (options.where) {
+//       const whereClause = Object.keys(options.where)
+//         .map(key => `${key} = ?`)
+//         .join(' AND ')
+
+//       sql += ` WHERE ${whereClause}`
+//       values.push(...Object.values(options.where))
+//     }
+
+//     if (options.order) {
+//       sql += ` ORDER BY ${options.order}`
+//     }
+
+//     if (options.limit) {
+//       sql += ` LIMIT ${options.limit}`
+//     }
+
+//     return db.query(sql, values)
+//   },
+
+//   update(tableName, data, options = {}) {
+//     const setClause = Object.keys(data)
+//       .map(key => `${key} = ?`)
+//       .join(',')
+
+//     const values = Object.values(data)
+//     let sql = `UPDATE ${tableName} SET ${setClause}`
+
+//     if (options.where) {
+//       const whereClause = Object.keys(options.where)
+//         .map(key => `${key} = ?`)
+//         .join(' AND ')
+
+//       sql += ` WHERE ${whereClause}`
+//       values.push(...Object.values(options.where))
+//     }
+
+//     return db.query(sql, values)
+//   },
+
+//   destroy(tableName, options = {}) {
+//     let sql = `DELETE FROM ${tableName}`
+//     const values = []
+
+//     if (options.where) {
+//       const whereClause = Object.keys(options.where)
+//         .map(key => `${key} = ?`)
+//         .join(' AND ')
+
+//       sql += ` WHERE ${whereClause}`
+//       values.push(...Object.values(options.where))
+//     }
+
+//     return db.query(sql, values)
+//   },
+
+//   async count(tableName, options = {}) {
+//     let sql = `SELECT COUNT(*) as count FROM ${tableName}`
+//     const values = []
+
+//     if (options.where) {
+//       const whereClause = Object.keys(options.where)
+//         .map(key => `${key} = ?`)
+//         .join(' AND ')
+
+//       sql += ` WHERE ${whereClause}`
+//       values.push(...Object.values(options.where))
+//     }
+
+//     const res = await db.query(sql, values)
+//     return res?.[0]?.count
+//   },
+// })
+
+// myDb.addOne('users', { name: 'yi', age: 18 })
+
+// myDb.addList('users', [
+//   { name: 'yi', age: 18 },
+//   { name: 'yi', age: 18 },
+// ])
+
+// myDb.removeById('users', 1)
+
+// myDb.removeBy('users', { name: 'yi', age: 30 })
+
+// myDb.updateById('users', 1, { name: 'yi', age: 18 })
+
+// myDb.updateBy('users', { name: 'yi', age: 30, sex: 'dsfsdfdf' }, { name: 'test', age: 100 })
+
+// myDb.findById('users', 1)
+
+// myDb.findBy('users', { where: { name: 'yi', age: 30, sex: 'dsfsdfdf' } })

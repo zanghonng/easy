@@ -3,6 +3,11 @@ interface Cache {
   set: <T>(key: string, value: T, expire: number) => T
   del: (key: string) => any
 }
+type Expire = number | undefined | `${number}m` | `${number}h` | `${number}d`
+interface CacheConfig {
+  prefix: string
+  expire: Expire
+}
 // 定义 this 的类型
 interface CacheContext {
   request?: {
@@ -10,12 +15,12 @@ interface CacheContext {
   }
 }
 
-export default function useCache(cache: Cache) {
+export default function useCache(cache: Cache, { prefix: cacheKeyPrefix = '', expire: globalExpire = 0 } = {} as CacheConfig) {
   return function <R>(
     this: CacheContext | void,
     key: string,
     func: (cacheKey?: string) => R | Promise<R>,
-    expire?: number | undefined | `${number}m` | `${number}h` | `${number}d`,
+    config?: Expire | { expire?: Expire, clearCache?: boolean },
   ): Promise<R> | R {
     // 参数校验
     if (typeof key !== 'string' || key === '') {
@@ -24,18 +29,28 @@ export default function useCache(cache: Cache) {
     if (typeof func !== 'function') {
       throw new TypeError('func must be a function')
     }
-    const prefix = `${this?.request?.path || ''}@@`
-    key = prefix + key
 
+    const prefix = `${cacheKeyPrefix}${this?.request?.path || ''}@@`
+    key = prefix + key
+    let expire: Expire
+    if (typeof config === 'object') {
+      expire = (config as { expire?: Expire, clearCache?: boolean }).expire
+      if (config.clearCache) {
+        cache.del(key)
+      }
+    }
+    else {
+      expire = config
+    }
     const cached = cache.get(key)
     if (cached) return cached
 
     try {
       const result = func(key)
       if (result instanceof Promise) {
-        return result.then(data => cache.set(key, data, parseExpire(expire)))
+        return result.then(data => cache.set(key, data, parseExpire(expire || globalExpire)))
       }
-      return cache.set(key, result, parseExpire(expire))
+      return cache.set(key, result, parseExpire(expire || globalExpire))
     }
     catch (error: any) {
       throw new Error(`Function execution failed for cache key "${key}": ${error.message}`)

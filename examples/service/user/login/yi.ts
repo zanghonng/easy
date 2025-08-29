@@ -1,6 +1,5 @@
 import { defineService } from '../../../../src/index'
 import jwt from '../../../../src/middleware'
-import { emit, on } from '../../../../src/utils/worker'
 import schema from './schema'
 
 export default defineService({
@@ -22,10 +21,9 @@ export default defineService({
   // },
   async handler(ctx) {
     console.log(this.request.url)
-
     const cacheData = await this.cache('userInfo', async (cacheKey) => {
-      await delayTime(5000)
       console.log(cacheKey)
+      await delayTime(5000)
       const token = `Bearer ${jwt.sign({ id: 123, nick: 'name', dsf: '谁大风刮过、、‘+-098（）*&……%￥#<>?/";:{}[]\\\\@！~，。、' }, 'secret', { expiresIn: '1d' })}`
       return {
         'username': 'admin',

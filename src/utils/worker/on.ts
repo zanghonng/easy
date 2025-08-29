@@ -1,8 +1,10 @@
-import { parentPort, Worker, workerData } from 'node:worker_threads'
+import { Worker } from 'node:worker_threads'
 
-export function on(path: string, params?: any, config?: any) {
+export default function on(path: string, params?: any, config?: any) {
   return new Promise((resolve, reject) => {
     try {
+      console.log(path)
+
       const worker = new Worker(path, {
         workerData: params,
         ...config,
@@ -37,18 +39,3 @@ export function on(path: string, params?: any, config?: any) {
     }
   })
 }
-
-export function emit<T, R>(func: (arg: T) => R) {
-  if (!parentPort) {
-    throw new Error('parentPort is not available')
-  }
-  const result = func(workerData as T)
-  parentPort.postMessage(result)
-}
-
-// on('./worker.ts', { a: 1 }).then((res) => {
-//   console.log(res)
-// })
-// emit((parmas) => {
-//   return parmas.a + 1
-// })
