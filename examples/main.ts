@@ -1,6 +1,6 @@
 import { cwd } from 'node:process'
 import { nodeServerWrap } from '../src/adapter'
-import Easy from '../src/index'
+import Easy, { LRUCache } from '../src/index'
 import jwt from '../src/middleware'
 import useCache from '../src/utils/cache'
 import docRegister from './doc'
@@ -39,7 +39,7 @@ const app = new Easy(config)
 Object.keys(busiRes).forEach((key) => {
   app.context[key] = busiRes[key]
 })
-const mapCache = new Map()
+const mapCache = new LRUCache(1000)
 const cache = useCache({
   set: (key, data, expire) => {
     const iat = Date.now()
@@ -54,13 +54,13 @@ const cache = useCache({
     const cache = mapCache.get(key)
     if (!cache) return null
     if (cache.exp && Date.now() > cache.exp) {
-      mapCache.delete(key)
+      mapCache.remove(key)
       return null
     }
     return cache.data
   },
   del: (key) => {
-    mapCache.delete(key)
+    mapCache.remove(key)
   },
 })
 app.context.cache = cache

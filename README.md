@@ -1,6 +1,6 @@
 # Easy API
 
-一个轻量极简(≈10k)的 API 开发框架，更简洁优雅实现易于维护的业务功能，并且通过适配器可同时运行到 serverless , node , bun 等js运行环境。
+一个轻量简洁(≈10k)的 API 开发框架，更简洁优雅实现易于维护的业务功能，并且通过适配器可同时运行到 serverless , node , bun 等js运行环境。
 
 ## 特性
 - **ts支持**：完整ts类型支持，通过宏定义`defineService`包裹业务方法，传入的参数自动校验且支持ts语法提示
@@ -87,28 +87,23 @@ export default defineService({
 })
 ```
 
-可将接口约束提取为单独`schema.ts`文件以便保持yi.js简洁,通过`defineSchema`宏实现schema ts提示：
+可将接口约束提取为单独`schema.ts`文件以便保持yi.js简洁,通过`defineSchema`宏实现schema ts提示，声明后ctx.query、ctx.body会自动校验，使用的时候确保类型安全。
+：
 
 ```typescript
 import { defineSchema } from 'easy'
 export default defineSchema({
   desc: '测试接口',
   query: {
-    name: { type: 'string', required: true, a: 5 },
+    name: { type: 'string', required: false },
     sex: { type: 'string' },
     age: {
       type: 'number',
-      required: true,
       default: 18,
       min: 1,
       max: 90,
     },
-  },
-  params: {
-    name: { type: 'string' },
-    age: { type: 'number' },
-    isMax: { type: 'boolean' },
-  },
+  }
 })
 ```
 
@@ -302,4 +297,80 @@ app.on('error', (err, ctx, next) => {
 })
 
 nodeServerWrap(app.serve, 3000)
+```
+
+## 实现跨平台缓存
+实际缓存可自己选择,只需要实现set,get,remove方法即可，在入口文件main.ts中添加如下代码
+### LRUCache 缓存实现示例
+```typescript
+import Easy, { LRUCache } from 'easy'
+....省略其它
+const mapCache = new LRUCache(1000)
+const cache = useCache({
+  set: (key, data, expire) => {
+    const iat = Date.now()
+    let exp
+    if (expire > 0) {
+      exp = iat + expire
+    }
+    mapCache.set(key, { data, exp, iat })
+    return data
+  },
+  get: (key) => {
+    const cache = mapCache.get(key)
+    if (!cache) return null
+    if (cache.exp && Date.now() > cache.exp) {
+      mapCache.remove(key)
+      return null
+    }
+    return cache.data
+  },
+  del: (key) => {
+    mapCache.remove(key)
+  },
+})
+app.context.cache = cache
+```
+### redis 缓存实现示例
+根据使用的redis包做相应修改
+```typescript
+import redis from 'redis'
+const cache = useCache({
+  set: async (key, data, expire) => {
+    await redis.set(key, data, expire)
+    return data
+  },
+  get: (key) => {
+    return redis.get(key)
+  },
+  del: (key) => {
+    return redis.remove(key)
+  },
+})
+app.context.cache = cache
+```
+在业务代码中使用this.cache包裹业务函数即可缓存结果
+```typescript
+export default defineService({
+  async handler(ctx) {
+    // 首次会执行其中函数返回的结果，第二次会直接从缓存中获取结果
+    const cacheData = await this.cache('userInfo', async (cacheKey) => {
+      console.log(cacheKey)
+      await delayTime(5000)
+      const token = `Bearer ${jwt.sign({ id: 123, nick: 'name', dsf: '谁大风刮过、、‘+-098（）*&……%￥#<>?/";:{}[]\\\\@！~，。、' }, 'secret', { expiresIn: '1d' })}`
+      return {
+        'username': 'admin',
+        'phone': 1111111111,
+        'timestamp': this.timestamp,
+        'this===ctx': this === ctx,
+        'path': this.request.path,
+        'role': 'admin',
+        'avatar': 'https://wpimg.wallstcn.com/f778738c-e4f8-4870-b634-56703b4acafe.gif',
+        'introduction': 'I am a super administrator',
+        token,
+      }
+    })
+    this.send(cacheData)
+  },
+})
 ```

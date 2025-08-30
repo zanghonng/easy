@@ -1,7 +1,7 @@
 {
-  "name": "@zzh/easy-api",
+  "name": "easy-api",
   "version": "0.0.1",
-  "description": "node cloud framework",
+  "description": "node server framework",
   "author": "zzh",
   "license": "MIT",
   "homepage": "https://gitee.com/zangzhihong/easy-api",
@@ -39,6 +39,16 @@
       "require": {
         "types": "./dist/adapter/index.d.cts",
         "default": "./dist/adapter/index.cjs"
+      }
+    },
+    "./utils": {
+      "import": {
+        "types": "./dist/utils.d.mts",
+        "default": "./dist/utils.mjs"
+      },
+      "require": {
+        "types": "./dist/utils.d.cts",
+        "default": "./dist/utils.cjs"
       }
     },
     "./types": {

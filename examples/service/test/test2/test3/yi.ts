@@ -11,6 +11,6 @@ export default defineService({
       test_name: 'zz',
       bsd: { a: 1, user_name: 2 },
     }
-    ctx.send({ pick: ctx.pick(test, 'a'), omit: ctx.omit(test, 'a'), user: ctx.state.userInfo, toCamelCase: ctx.toCamelCase(test) })
+    ctx.send({ pick: ctx.pick(test, 'a'), omit: ctx.omit(test, 'a'), user: ctx.state.userInfo })
   },
 })

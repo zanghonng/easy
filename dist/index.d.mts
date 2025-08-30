@@ -1,72 +1,84 @@
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 interface IHookArg {
-    (ctx: ExtendableContext, next: Next): Promise<any> | any;
+    (ctx: Context, next: Next): Promise<any> | any;
     _async?: boolean;
 }
 interface IErrHookArg {
-    (err: any, ctx: ExtendableContext, next: Next): Promise<any> | any;
+    (err: any, ctx: Context, next: Next): Promise<any> | any;
     _async?: boolean;
 }
 interface RouteBody {
-    method: Method;
-    url: string;
+    method?: Method;
+    path: string;
+    fullUrl?: string;
+    disabledVerify?: boolean;
     schema?: any;
     onRequest?: IHookArg;
     preHandler?: IHookArg;
     onResponse?: IHookArg;
     onTimeout?: IHookArg;
-    onError?: (err: Error, ctx: ExtendableContext, next: Next) => Promise<any> | any;
-    handler: (ctx: ExtendableContext, req: RequestOptions) => Promise<any> | any;
+    onError?: (err: Error, ctx: Context, next: Next) => Promise<any> | any;
+    handler: (ctx: Context, req: RequestOptions) => Promise<any> | any;
 }
 declare class Router {
     routes: Map<string, RouteBody>;
     docJsonList: any[];
     constructor();
     route(options: RouteBody): void;
-    get(url: string, handler: any): void;
-    post(url: string, handler: any): void;
-    findHandler(ctx: ExtendableContext): RouteBody | undefined;
-    autoRouter({ controllerDir, test, createDoc }?: {
+    get(path: string, handler: any): void;
+    post(path: string, handler: any): void;
+    findHandler(ctx: Context): RouteBody | undefined;
+    autoRouter({ controllerDir, test, prefix, createDoc, defaultMethod }?: {
         controllerDir: string;
+        prefix?: string;
+        defaultMethod: Method;
         test?: (fileName: string, route: string) => string | undefined;
         createDoc?: boolean;
-    }): void;
-    routerMiddleware(): (ctx: ExtendableContext, next: any) => Promise<any>;
+    }): Record<string, {
+        path: string;
+        file: string;
+        handler: any;
+        fullUrl: string;
+    }>;
+    routerMiddleware(): (ctx: Context, next: any) => Promise<any>;
 }
 
-type ConfigMiddleware<StateT = DefaultState, CustomT = DefaultContext> = Array<[
+type ConfigMiddleware<StateT = CustomState, CustomT = CustomContext> = Array<[
     Middleware<StateT, CustomT>
 ]>;
-type Middleware<StateT = DefaultState, CustomT = DefaultContext> = ParameterizedContext<StateT, CustomT>;
-interface RouterOptions<StateT = DefaultState, CustomT = DefaultContext> {
+type Middleware<StateT = CustomState, CustomT = CustomContext> = Context<StateT, CustomT>;
+interface EasyOptions {
+    /**
+     * 默认路由前缀
+     */
+    prefix?: string;
     debug?: boolean;
     baseDir: string;
-    timeout?: number;
     createDoc?: boolean;
     autoRouter?: boolean;
+    defaultMethod?: Method;
     controllerDir?: string;
     middleware?: ConfigMiddleware;
-    extendCtx?: (ctx: ParameterizedContext<StateT, CustomT>) => void;
+    extendCtx?: (ctx: Context) => void;
     filterController?: (fileName: string, route: string) => string | undefined;
 }
 interface DefaultReq extends RequestOptions {
 }
 interface DefaultRes extends ResponseOptions {
 }
-type HookName = 'onRequest' | 'onResponse' | 'onError';
-declare class Easy<StateT = DefaultState, CustomT = DefaultContext> extends Router {
-    config: Record<string, any>;
+type EventName = 'request' | 'response' | 'error';
+declare class Easy extends Router {
+    config: EasyOptions;
     controllerDir: string;
     onRequest: any[];
     onResponse: any[];
     onError: any[];
-    timeout: number;
-    context: any;
+    context: Context<CustomState, CustomContext>;
     request: any;
     response: any;
     middleware: any;
-    constructor(config: RouterOptions<StateT, CustomT>);
-    addHook<T extends HookName>(hookName: T, hookFunction: T extends 'onError' ? IErrHookArg : IHookArg): void;
+    constructor(config: EasyOptions);
+    on<T extends EventName>(hookName: T, hookFunction: T extends 'error' ? IErrHookArg : IHookArg): void;
     use(fn: {
         (ctx: any, next: any): void;
     }): this;
@@ -83,7 +95,7 @@ interface BaseSchemaField<T> {
     message?: Record<string, string>;
     default?: any;
     desc?: string;
-    validate?: (val: any) => boolean;
+    pattern?: (val: any) => boolean;
 }
 type SchemaField<T extends string> = T extends 'number' ? BaseSchemaField<T> & {
     min?: number;
@@ -96,7 +108,6 @@ type SchemaField<T extends string> = T extends 'number' ? BaseSchemaField<T> & {
     };
 } : T extends 'string' ? BaseSchemaField<T> & {
     maxLength?: number;
-    pattern?: RegExp;
     message?: {
         maxLength?: string;
         pattern?: string;
@@ -119,25 +130,8 @@ interface SchemaDefine$1 {
     [key: string]: SchemaField<'number' | 'string' | 'object' | 'array' | 'boolean'>;
 }
 
-type DefaultStateExtends = any;
-/**
- * 默认状态
- */
-interface DefaultState extends DefaultStateExtends {
-}
-interface DefaultContextExtends {
-}
-/**
- * 添加默认上下文
- */
-interface DefaultContext extends DefaultContextExtends {
-    /**
-     * 自定义
-     */
-    [key: PropertyKey]: any;
-}
 type Next = (arg?: any) => Promise<any>;
-type ParameterizedContext<StateT = DefaultState, CustomT = DefaultContext> = ExtendableContext & {
+type Context<StateT = CustomState, CustomT = CustomContext> = BaseContext & {
     state: StateT;
 } & CustomT;
 interface RequestOptions {
@@ -155,58 +149,116 @@ interface ResponseOptions {
     status: number;
     headers: Record<string, string>;
     body: Record<string, any> | string | null;
-    send: (_message: any, _code?: number) => void;
+    send: (data: any, _code?: number) => void;
+    html: (data: any) => void;
+    text: (data: any) => void;
+    json: (data: any) => void;
 }
-interface ExtendableContext {
+interface BaseContext {
     event: {
         [name: string]: any;
     };
     context: {
         [name: string]: any;
     };
-    config: Record<string, any>;
-    prefix: string;
+    config: EasyOptions;
+    /** easy框架请求参数 */
     request: RequestOptions;
+    /** 适配器请求参数,node环境下为原生请求对象,其它根据适配器返回响应的数据 */
     req: RequestOptions;
     /** 请求url拼接的参数 */
     query?: Record<string, any>;
+    /** 获取如 /user/:id 中id参数 */
     params?: Record<string, any>;
     /** 如post提交的参数 */
     body?: Record<string, any>;
+    /** easy框架 响应参数 */
     response: ResponseOptions;
+    /** 适配器响应参数,node环境下为原生响应对象,其它根据适配器返回响应的数据 */
     res: ResponseOptions;
-    /** 设置响应头 */
+    /** 设置响应头 ctx.set('Auth', 'Bearer xxx') */
     set: ((_field: {
         [key: string]: string;
     }) => void) & ((_field: string, _val: string | string[]) => void);
+    /** 发送响应数据,框架内部自动判断数据类型适配响应头 */
     send: (_message: any, _code?: number) => void;
+    /** 响应html */
+    html: (data: any) => void;
+    /** 响应text */
+    text: (data: any) => void;
+    /** 响应json */
+    json: (data: any) => void;
     throw: (_code: string | number, _message: any) => any;
-    /** 取出对象中的指定字段 */
+    /** 取出对象中的指定字段，只支持对象第一层 */
     pick: (obj: Record<string, any>, keys: string | string[]) => Record<string, any>;
-    /** 排除对象中的指定字段 */
+    /** 排除对象中的指定字段，只支持对象第一层 */
     omit: (obj: Record<string, any>, keys: string | string[]) => Record<string, any>;
+    /** 将对象中的key下划线转为驼峰 */
+    /** 获取当前时间戳 */
+    timestamp: number;
     verify: (data: any, schema: any) => {
         valid: boolean;
         data: any;
         errors: string[];
     };
+    /** 扩展上下文，支持用户自定义设置的属性 */
     state: Record<string, any>;
-    app: Easy<DefaultState, DefaultContext>;
+    /** easy框架 app对象 */
+    app: Easy;
 }
 
+declare function isAsyncFunction(fn: any): boolean;
+declare class LRUCache {
+    size: number;
+    cache: Map<any, any>;
+    constructor(size?: string | number);
+    /**
+     *
+     * 获取值
+     */
+    get(key: any): any;
+    /**
+     *
+     * 覆盖最老的
+     */
+    set(key: any, value: any): void;
+    remove(key: any): void;
+    print(): void;
+    clear(): void;
+}
+
+type DefaultStateExtends = any;
+/**
+ * 默认状态
+ */
+interface CustomState extends DefaultStateExtends {
+}
+interface DefaultContextExtends {
+}
+/**
+ * 自定义上下文
+ */
+interface CustomContext extends DefaultContextExtends {
+    /**
+     * 自定义
+     */
+    [key: PropertyKey]: any;
+}
 type ExtractSchemaType<T extends Record<string, TSchema>> = {
     [K in keyof T]: T[K]['type'] extends 'string' ? string : T[K]['type'] extends 'number' ? number : T[K]['type'] extends 'boolean' ? boolean : never;
 };
-interface Context<T extends SchemaDefine> extends ExtendableContext {
-    query?: T['query'] extends Record<string, TSchema> ? ExtractSchemaType<T['query']> : object;
-    params?: T['params'] extends Record<string, TSchema> ? ExtractSchemaType<T['params']> : object;
-    body?: T['body'] extends Record<string, TSchema> ? ExtractSchemaType<T['body']> : object;
+interface ExpandContext<T extends SchemaDefine> extends Context<CustomState, CustomContext> {
+    query: T['query'] extends Record<string, TSchema> ? ExtractSchemaType<T['query']> : object;
+    params: T['params'] extends Record<string, TSchema> ? ExtractSchemaType<T['params']> : object;
+    body: T['body'] extends Record<string, TSchema> ? ExtractSchemaType<T['body']> : object;
 }
 type _Combine<T extends string, U extends string = T> = T extends any ? T | `${T}|${_Combine<Exclude<U, T>>}` : never;
-type HandlerConfig<T extends SchemaDefine> = (ctx: Context<T>) => Promise<void> | void;
-interface ServiceConfig<T extends SchemaDefine> {
+type HandlerConfig<T extends SchemaDefine> = (this: ExpandContext<T>, ctx: ExpandContext<T>, request: RequestOptions) => Promise<void> | void;
+interface ServiceConfig<T extends SchemaDefine = SchemaDefine> {
     /** @description 是否禁用该接口 */
     disabled?: boolean;
+    /** @description 是否禁用该接口的schema验证 */
+    disabledVerify?: boolean;
     /** @description 请求方法 */
     method?: _Combine<Method>;
     schema?: T;
@@ -215,11 +267,11 @@ interface ServiceConfig<T extends SchemaDefine> {
     /** @description 后置拦截器 */
     onResponse?: IHookArg;
     /** @description 错误拦截器 */
-    onError?: (err: Error, ctx: ExtendableContext, next: Next) => Promise<any> | any;
+    onError?: (err: Error, ctx: Context, next: Next) => Promise<any> | any;
     /** @description 业务处理函数 */
     handler: HandlerConfig<T>;
 }
-declare function defineService<T extends SchemaDefine>(config: ServiceConfig<T>): ServiceConfig<T>;
+declare function defineService<T extends SchemaDefine = SchemaDefine>(config: ServiceConfig<T>): ServiceConfig<T>;
 type TSchema = SchemaField<'number' | 'string' | 'object' | 'array' | 'boolean'>;
 interface SchemaDefine {
     /** @description 接口描述 */
@@ -238,5 +290,12 @@ interface SchemaDefine {
     };
 }
 declare function defineSchema<S extends SchemaDefine>(schema: S): S;
+declare module './index' {
+    interface CustomContext {
+    }
+    interface CustomState {
+    }
+}
 
-export { Easy, type SchemaDefine, Easy as default, defineSchema, defineService };
+export { Easy, LRUCache, Easy as default, defineSchema, defineService, isAsyncFunction };
+export type { CustomContext, CustomState, SchemaDefine };

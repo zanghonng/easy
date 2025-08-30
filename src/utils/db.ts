@@ -12,10 +12,10 @@ type StrictComparisonType = ExactlyOne<Record<ComparisonOperator, BaseType>>
 
 type TValue = BaseType | StrictComparisonType
 
-interface TQuery {
+export interface TQuery {
   [key: string]: TValue
 }
-interface DataBaseOptions {
+export interface DataBaseOptions {
   where?: TQuery | TQuery[]
   order?: 'DESC' | 'ASC'
   limit?: number
@@ -131,129 +131,137 @@ class Database {
 }
  */
 
-const db = {
-  async query(sql: string, values: any[] = []): Promise<any> {
-    // 模拟数据库查询逻辑，实际应根据具体数据库实现替换
-    console.log('Executing SQL:', sql, 'with values:', values)
-    return { sql, values } // 示例返回空数组，实际应返回查询结果
-  },
-}
-// 辅助函数，将查询条件对象转换为SQL WHERE子句,如果输入字符串,如 `(name = 'John' && age > 18) || id = 123`也转换为sql语句
-function sqlQueryConversion(where: TQuery | TQuery[], values = []): { sql: string, values: any[] } {
-  if (Array.isArray(where)) {
-    return where.map(item => sqlQueryConversion(item, values)).join(' OR ')
-  }
-  const sql = Object.keys(where).map((key) => {
-    if (typeof where[key] === 'object') {
-      const obj = where[key] as StrictComparisonType
-      const operation = Object.keys(obj)[0]
-      const value = obj[operation]
-      values.push(value)
-      return `${key} ${operation} ?`
-    }
-    values.push(where[key])
-    return `${key} = ?`
-  }).join(' AND ')
-  return { sql, values }
-}
-const myDb = useDb({
-  create(tableName, data) {
-    let keys = []
-    let values = []
-    if (Array.isArray(data)) {
-      keys = Object.keys(data[0])
-      values = data.map(item => Object.values(item))
-    }
-    else {
-      keys = Object.keys(data)
-      values = Object.values(data)
-    }
-    const placeholders = keys.map(() => '?').join(',')
+// const db = {
+//   async query(sql: string, values: any[] = []): Promise<any> {
+//     // 模拟数据库查询逻辑，实际应根据具体数据库实现替换
+//     console.log('Executing SQL:', sql, 'with values:', values)
+//     return { sql, values } // 示例返回空数组，实际应返回查询结果
+//   },
+// }
+// 辅助函数，将查询条件对象转换为SQL WHERE语句
+// function mapSqlQueryConversion(query: TQuery | TQuery[]): { sql: string, values: any[] } {
+//   const values: any[] = []
+//   const sql: string[] = []
+//   function parseQueryObj(where: TQuery) {
+//     const _sql = Object.keys(where).map((key) => {
+//       const conversion = where[key] as StrictComparisonType
+//       if (typeof conversion === 'object') {
+//         const operation = Object.keys(conversion)[0] as ComparisonOperator
+//         const value = conversion[operation]
+//         values.push(value)
+//         return `${key} ${operation} ?`
+//       }
+//       values.push(conversion)
+//       return `${key} = ?`
+//     }).join(' AND ')
+//     sql.push(_sql)
+//   }
+//   if (Array.isArray(query)) {
+//     query.forEach(item => parseQueryObj(item))
+//   }
+//   else {
+//     parseQueryObj(query)
+//   }
+//   return { sql: sql.join(' OR '), values }
+// }
+// const myDb = useDb({
+//   create(tableName, data) {
+//     let keys = []
+//     let values = []
+//     if (Array.isArray(data)) {
+//       keys = Object.keys(data[0])
+//       values = data.map(item => Object.values(item))
+//     }
+//     else {
+//       keys = Object.keys(data)
+//       values = Object.values(data)
+//     }
+//     const placeholders = keys.map(() => '?').join(',')
 
-    const sql = `INSERT INTO ${tableName} (${keys.join(',')}) VALUES (${placeholders})`
-    return db.query(sql, values)
-  },
-  findBy(tableName, options = {} as DataBaseOptions) {
-    let sql = `SELECT * FROM ${tableName}`
-    const values = []
+//     return db.query(`INSERT INTO ${tableName} (${keys.join(',')}) VALUES (${placeholders})`, values)
+//   },
+//   findBy(tableName, options = {} as DataBaseOptions) {
+//     let sql = `SELECT * FROM ${tableName}`
+//     let values = []
 
-    if (options.where) {
-      const res = sqlQueryConversion(options.where)
-      sql += ` WHERE ${res.sql}`
-      values.push(...res.values)
-    }
+//     if (options.where) {
+//       const res = mapSqlQueryConversion(options.where)
+//       sql += ` WHERE ${res.sql}`
+//       values = res.values
+//     }
 
-    if (options.order) {
-      sql += ` ORDER BY ${options.order}`
-    }
+//     if (options.order) {
+//       sql += ` ORDER BY ${options.order}`
+//     }
 
-    if (options.limit) {
-      sql += ` LIMIT ${options.limit}`
-    }
+//     if (options.limit) {
+//       sql += ` LIMIT ${options.limit}`
+//     }
 
-    return db.query(sql, values)
-  },
+//     return db.query(sql, values)
+//   },
 
-  update(tableName, data, options = {}) {
-    const setClause = Object.keys(data)
-      .map(key => `${key} = ?`)
-      .join(',')
+//   update(tableName, data, options = {}) {
+//     const setClause = Object.keys(data)
+//       .map(key => `${key} = ?`)
+//       .join(',')
 
-    const values = Object.values(data)
-    let sql = `UPDATE ${tableName} SET ${setClause}`
+//     const values = Object.values(data)
+//     let sql = `UPDATE ${tableName} SET ${setClause}`
 
-    if (options.where) {
-      const res = sqlQueryConversion(options.where)
-      sql += ` WHERE ${res.sql}`
-      values.push(...res.values)
-    }
+//     if (options.where) {
+//       const res = mapSqlQueryConversion(options.where)
+//       sql += ` WHERE ${res.sql}`
 
-    return db.query(sql, values)
-  },
+//       values.push(...res.values)
+//     }
 
-  destroy(tableName, options = {}) {
-    let sql = `DELETE FROM ${tableName}`
-    const values = []
+//     return db.query(sql, values)
+//   },
 
-    if (options.where) {
-      const res = sqlQueryConversion(options.where)
-      sql += ` WHERE ${res.sql}`
-      values.push(...res.values)
-    }
+//   destroy(tableName, options = {}) {
+//     let sql = `DELETE FROM ${tableName}`
+//     let values = []
 
-    return db.query(sql, values)
-  },
+//     if (options.where) {
+//       const res = mapSqlQueryConversion(options.where)
+//       sql += ` WHERE ${res.sql}`
+//       values = res.values
+//     }
 
-  async count(tableName, options = {}) {
-    let sql = `SELECT COUNT(*) as count FROM ${tableName}`
-    const values = []
+//     return db.query(sql, values)
+//   },
 
-    if (options.where) {
-      const res = sqlQueryConversion(options.where)
-      sql += ` WHERE ${res.sql}`
-      values.push(...res.values)
-    }
+//   async count(tableName, options = {}) {
+//     let sql = `SELECT COUNT(*) as count FROM ${tableName}`
+//     let values = []
 
-    const res = await db.query(sql, values)
-    return res?.[0]?.count
-  },
-})
+//     if (options.where) {
+//       const res = mapSqlQueryConversion(options.where)
+//       sql += ` WHERE ${res.sql}`
+//       values = res.values
+//     }
 
-myDb.addOne('users', { name: 'yi', age: 18 })
+//     const res = await db.query(sql, values)
+//     return res?.[0]?.count
+//   },
+// })
 
-myDb.addList('users', [
-  { name: 'yi', age: 18 },
-  { name: 'yi', age: 18 },
-])
+// myDb.addOne('users', { name: 'yi', age: 18 })
 
-myDb.removeById('users', 1)
+// myDb.addList('users', [
+//   { name: 'yi', age: 18 },
+//   { name: 'yi', age: 18 },
+// ])
 
-myDb.removeBy('users', { name: 'yi', age: 30 })
+// myDb.removeById('users', 1)
 
-myDb.updateById('users', 1, { name: 'yi', age: 18 })
+// myDb.removeBy('users', { name: 'yi', age: 30 })
 
-myDb.updateBy('users', { name: 'yi', age: 30, sex: 'dsfsdfdf' }, [{ sex: { '<': 28 }, name: { '>': 'dsfsdfdf' }, age: { '>=': 5 } }, { id: 25 }])
+// myDb.updateById('users', 1, { name: 'yi', age: 18 })
 
-myDb.findById('users', 1)
+// myDb.updateBy('users', { name: 'yi', age: 30, sex: 'dsfsdfdf' }, [{ sex: { '<': 28 }, name: { '>': 'dsfsdfdf' }, age: { '>=': 5 } }, { id: 25 }])
 
-myDb.findBy('users', { where: { name: 'yi', age: 30, sex: 'dsfsdfdf' } })
+// myDb.findById('users', 1)
+
+// myDb.findBy('users', { where: { name: 'yi', age: 30, sex: 'dsfsdfdf' } })

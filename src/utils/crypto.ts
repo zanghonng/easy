@@ -1,7 +1,11 @@
 import crypto from 'node:crypto'
 
-export function uuid() {
-  return (~~(+new Date() / 1000)).toString(36).split('').reverse().join('') + Math.random().toString(36).slice(4, 6)
+export function randomId() {
+  return `${Date.now()}${Math.random().toString().slice(2, -1)}`
+}
+
+export function shortRandomId() {
+  return (~~(Date.now() / 1000)).toString(36) + Number(Math.random().toString().slice(2, -7)).toString(36)
 }
 
 export function createMd5(str: string) {

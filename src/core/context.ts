@@ -73,7 +73,7 @@ export interface BaseContext {
   /** 排除对象中的指定字段，只支持对象第一层 */
   omit: (obj: Record<string, any>, keys: string | string[]) => Record<string, any>
   /** 将对象中的key下划线转为驼峰 */
-  toCamelCase: <T extends Record<string, any>>(obj: T) => Record<string, any>
+  // toCamelCase: <T extends Record<string, any>>(obj: T) => Record<string, any>
   /** 获取当前时间戳 */
   timestamp: number
   verify: (data: any, schema: any) => { valid: boolean, data: any, errors: string[] }
@@ -95,36 +95,6 @@ class CustomError extends Error {
     this.timestamp = new Date().toISOString()
   }
 }
-/**
- * 将对象的key值下划线转为驼峰
- * @param obj 需要转换的对象
- * @returns key为驼峰格式的新对象
- */
-function toCamelCase<T extends Record<string, any>>(obj: T): Record<string, any> {
-  if (obj === null || typeof obj !== 'object') {
-    return obj
-  }
-
-  // 下划线转驼峰函数
-  const _toCamelCase = (str: string): string =>
-    str.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase())
-
-  // 递归处理对象
-  if (Array.isArray(obj)) {
-    return obj.map(item => toCamelCase(item)) as any
-  }
-
-  const result: Record<string, any> = {}
-  for (const key in obj) {
-    if (Object.prototype.hasOwnProperty.call(obj, key)) {
-      const camelKey = _toCamelCase(key)
-      result[camelKey] = toCamelCase(obj[key])
-    }
-  }
-
-  return result
-}
-
 export const context = {
   response: {} as ResponseOptions,
   set(field: Data | string, val?: string | string[]) {
@@ -166,7 +136,6 @@ export const context = {
     }
     return temp
   },
-  toCamelCase,
   verify,
   get timestamp() {
     return Date.now()
