@@ -1,6 +1,6 @@
 import type { DataBaseOptions, TQuery } from '../../src/utils/db'
 import mysql from 'mysql2/promise'
-import useDb from '../../src/utils/db'
+import { useDb } from '../../src/utils/db'
 
 class Database {
   constructor(config) {

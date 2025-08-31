@@ -1,13 +1,8 @@
-// 执行终端命令相关代码
 // Spawn 会衍生子进程，且不会阻塞 Node.js 事件循环
 import { execSync, spawn } from 'node:child_process'
-// import packageJson from './package.json' assert { type: 'json' }
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-
-// 使用 tsc 检查，通过后才会进行打包
-// const checkWorker = execSync('pnpm tsc && pnpm build', { stdio: 'inherit' });
 
 // 升级 package.json
 const packageJson = JSON.parse(readFileSync(resolve('./package.json'), 'utf-8'))

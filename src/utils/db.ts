@@ -33,7 +33,7 @@ export interface DataBaseConfig {
   id?: 'id' | '_id'
 }
 
-export default function useDb(db: DataBase, config: DataBaseConfig = { id: '_id' }) {
+export function useDb(db: DataBase, config: DataBaseConfig = { id: '_id' }) {
   return {
     /**
      * 添加一条记录到表

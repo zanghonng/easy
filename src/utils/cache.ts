@@ -15,7 +15,7 @@ interface CacheContext {
   }
 }
 
-export default function useCache(cache: Cache, { prefix: cacheKeyPrefix = '', expire: globalExpire = 0 } = {} as CacheConfig) {
+export function useCache(cache: Cache, { prefix: cacheKeyPrefix = '', expire: globalExpire = 0 } = {} as CacheConfig) {
   return function <R>(
     this: CacheContext | void,
     key: string,

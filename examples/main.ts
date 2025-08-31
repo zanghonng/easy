@@ -2,7 +2,7 @@ import { cwd } from 'node:process'
 import { nodeServerWrap } from '../src/adapter'
 import Easy, { LRUCache } from '../src/index'
 import jwt from '../src/middleware'
-import useCache from '../src/utils/cache'
+import { useCache } from '../src/utils'
 import docRegister from './doc'
 import busiRes from './utils/busi-res'
 

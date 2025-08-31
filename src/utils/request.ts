@@ -1,4 +1,4 @@
-export default function request(url: string, method = 'GET', config = {}) {
+export function request(url: string, method = 'GET', config = {}) {
   return fetch(url, { method, ...config })
 }
 
